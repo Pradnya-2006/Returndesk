@@ -153,29 +153,35 @@ describeWithDb("ReturnDesk API & PostgreSQL Integration Tests", () => {
     }
 
     for (const from of RETURN_STATUSES) {
-      for (const to of RETURN_STATUSES) {
-        const id = await makeRequestInStatus(from);
-        const body =
-          to === "APPROVED"
-            ? { to, resolution: "STORE_CREDIT" }
-            : { to };
+      await Promise.all(
+        RETURN_STATUSES.map(async (to) => {
+          const id = await makeRequestInStatus(from);
+          const body =
+            to === "APPROVED"
+              ? { to, resolution: "STORE_CREDIT" }
+              : { to };
 
-        const res = await transitionStatusHandler(
-          jsonRequest(`http://localhost:3000/api/requests/${id}/status`, "POST", body),
-          { params: Promise.resolve({ id }) }
-        );
-        const json = await res.json();
+          const res = await transitionStatusHandler(
+            jsonRequest(
+              `http://localhost:3000/api/requests/${id}/status`,
+              "POST",
+              body
+            ),
+            { params: Promise.resolve({ id }) }
+          );
+          const json = await res.json();
 
-        if (legalTransitions.has(`${from}->${to}`)) {
-          expect(res.status).toBe(200);
-          expect(json.data.status).toBe(to);
-        } else {
-          expect(res.status).toBe(409);
-          expect(json.error.code).toBe("INVALID_TRANSITION");
-        }
-      }
+          if (legalTransitions.has(`${from}->${to}`)) {
+            expect(res.status).toBe(200);
+            expect(json.data.status).toBe(to);
+          } else {
+            expect(res.status).toBe(409);
+            expect(json.error.code).toBe("INVALID_TRANSITION");
+          }
+        })
+      );
     }
-  });
+  }, 60000);
 
   it("enforces Rule 2: approval requires valid resolution and refundAmount rules", async () => {
     const { json: created } = await createSampleRequest();

@@ -61,14 +61,14 @@ interface DbAgentRow {
 }
 
 const SORT_COLUMN_MAP: Record<SortableColumn, string> = {
-  createdAt: "r.created_at",
-  updatedAt: "r.updated_at",
-  reference: "r.reference",
-  customerName: "lower(r.customer_name)",
-  status: "r.status",
-  reason: "r.reason",
-  quantity: "r.quantity",
-  refundAmount: "r.refund_amount",
+  createdAt: "f.created_at",
+  updatedAt: "f.updated_at",
+  reference: "f.reference",
+  customerName: "lower(f.customer_name)",
+  status: "f.status",
+  reason: "f.reason",
+  quantity: "f.quantity",
+  refundAmount: "f.refund_amount",
 };
 
 function toIso(value: Date | string): string {
@@ -130,6 +130,17 @@ export async function ensureDefaultAgent(client: PoolClient): Promise<AgentDTO> 
   );
   if (existing.rows.length > 0) {
     return mapAgent(existing.rows[0]);
+  }
+
+  await client.query("SELECT pg_advisory_xact_lock(991122)");
+  const recheck = await client.query<DbAgentRow>(
+    `SELECT id, name, email, role, created_at, updated_at
+     FROM agents
+     ORDER BY created_at ASC
+     LIMIT 1`
+  );
+  if (recheck.rows.length > 0) {
+    return mapAgent(recheck.rows[0]);
   }
 
   const inserted = await client.query<DbAgentRow>(
@@ -377,6 +388,9 @@ export async function listReturnRequests(
     paged AS (
       SELECT
         f.*,
+        row_number() OVER (
+          ORDER BY ${sortExpr} ${orderDir} ${nullsPlacement}, f.created_at DESC, f.id DESC
+        ) AS rn,
         (
           SELECT COUNT(*)::int
           FROM request_notes n
@@ -413,7 +427,7 @@ export async function listReturnRequests(
             'updated_at', p.updated_at,
             'deleted_at', p.deleted_at,
             'note_count', p.note_count
-          )
+          ) ORDER BY p.rn ASC
         ) FILTER (WHERE p.id IS NOT NULL),
         '[]'::json
       ) AS rows
