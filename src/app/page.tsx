@@ -380,7 +380,12 @@ export default function OverviewPage() {
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
-            <div className="overflow-x-auto">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Recent return requests"
+              className="overflow-x-auto"
+            >
               <table className="w-full min-w-[680px] border-collapse text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50/70 text-slate-600">
                   <tr>

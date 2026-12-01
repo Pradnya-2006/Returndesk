@@ -109,7 +109,12 @@ export default function RequestsListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{
+    id: string;
+    top: number;
+    right: number;
+    openUp: boolean;
+  } | null>(null);
   const [approveTarget, setApproveTarget] = useState<ReturnRequestDTO | null>(
     null
   );
@@ -183,27 +188,32 @@ export default function RequestsListPage() {
     void fetchRequests();
   }, [fetchRequests]);
 
-  // Close row action dropdown on outside click or Escape
+  // Close row action dropdown on outside click, Escape, scroll, or resize
   useEffect(() => {
-    if (!openMenuId) return;
+    if (!openMenu) return;
     const onPointerDown = (e: PointerEvent) => {
       if (
         menuContainerRef.current &&
         !menuContainerRef.current.contains(e.target as Node)
       ) {
-        setOpenMenuId(null);
+        setOpenMenu(null);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenMenuId(null);
+      if (e.key === "Escape") setOpenMenu(null);
     };
+    const onViewportChange = () => setOpenMenu(null);
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onViewportChange, true);
+    window.addEventListener("resize", onViewportChange);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onViewportChange, true);
+      window.removeEventListener("resize", onViewportChange);
     };
-  }, [openMenuId]);
+  }, [openMenu]);
 
   const handleSortToggle = (col: SortableColumn) => {
     if (urlSort === col) {
@@ -262,7 +272,23 @@ export default function RequestsListPage() {
   const renderActionMenu = (req: ReturnRequestDTO) => {
     const allowedNext = ALLOWED_TRANSITIONS[req.status];
     const canDelete = isRequestDeletable(req.status);
-    const isOpen = openMenuId === req.id;
+    const isOpen = openMenu?.id === req.id;
+
+    const toggleMenu = (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (isOpen) {
+        setOpenMenu(null);
+        return;
+      }
+      const rect = e.currentTarget.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const openUp = spaceBelow < 210 && rect.top > 210;
+      setOpenMenu({
+        id: req.id,
+        top: openUp ? rect.top - 6 : rect.bottom + 6,
+        right: Math.max(12, window.innerWidth - rect.right),
+        openUp,
+      });
+    };
 
     return (
       <div
@@ -273,17 +299,24 @@ export default function RequestsListPage() {
           type="button"
           aria-label={`Actions for ${req.reference}`}
           aria-expanded={isOpen}
-          onClick={() => setOpenMenuId(isOpen ? null : req.id)}
+          onClick={toggleMenu}
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-slate-500 transition-colors hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900"
         >
           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
         </button>
 
-        {isOpen && (
-          <div className="absolute top-9 right-0 z-20 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+        {isOpen && openMenu && (
+          <div
+            style={{
+              top: openMenu.top,
+              right: openMenu.right,
+              transform: openMenu.openUp ? "translateY(-100%)" : undefined,
+            }}
+            className="fixed z-50 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+          >
             <Link
               href={`/requests/${req.id}`}
-              onClick={() => setOpenMenuId(null)}
+              onClick={() => setOpenMenu(null)}
               className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -294,7 +327,7 @@ export default function RequestsListPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setOpenMenuId(null);
+                  setOpenMenu(null);
                   setTransitionTarget({ request: req, to: "IN_REVIEW" });
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-indigo-700 hover:bg-indigo-50"
@@ -308,7 +341,7 @@ export default function RequestsListPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setOpenMenuId(null);
+                  setOpenMenu(null);
                   setApproveTarget(req);
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50"
@@ -322,7 +355,7 @@ export default function RequestsListPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setOpenMenuId(null);
+                  setOpenMenu(null);
                   setTransitionTarget({ request: req, to: "REJECTED" });
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"
@@ -336,7 +369,7 @@ export default function RequestsListPage() {
               <button
                 type="button"
                 onClick={() => {
-                  setOpenMenuId(null);
+                  setOpenMenu(null);
                   setTransitionTarget({ request: req, to: "COMPLETED" });
                 }}
                 className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-teal-700 hover:bg-teal-50"
@@ -352,7 +385,7 @@ export default function RequestsListPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setOpenMenuId(null);
+                    setOpenMenu(null);
                     setRemoveTarget(req);
                   }}
                   className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-rose-700 hover:bg-rose-50"

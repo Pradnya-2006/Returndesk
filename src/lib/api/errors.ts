@@ -30,12 +30,6 @@ export class AppError extends Error {
   }
 }
 
-export class ValidationAppError extends AppError {
-  constructor(message: string, details?: Record<string, unknown>) {
-    super(422, "VALIDATION_ERROR", message, details);
-  }
-}
-
 export class NotFoundAppError extends AppError {
   constructor(message = "Resource not found", details?: Record<string, unknown>) {
     super(404, "NOT_FOUND", message, details);

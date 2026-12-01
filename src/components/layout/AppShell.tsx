@@ -297,6 +297,31 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="Primary"
           className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4"
         >
+          {isMobileDrawer && (
+            <search className="px-1">
+              <form
+                onSubmit={handleGlobalSearch}
+                className="relative flex items-center"
+              >
+                <label htmlFor="mobile-drawer-search" className="visually-hidden">
+                  Search return requests
+                </label>
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400"
+                />
+                <input
+                  id="mobile-drawer-search"
+                  type="search"
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder="Search requests…"
+                  enterKeyHint="search"
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
+                />
+              </form>
+            </search>
+          )}
           <div>
             {!isCompact && (
               <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">

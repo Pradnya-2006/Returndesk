@@ -28,6 +28,7 @@ import {
 } from "@/lib/format";
 import {
   ALLOWED_TRANSITIONS,
+  FINAL_STATUSES,
   REASON_LABELS,
   RETURN_REASONS,
   STATUS_LABELS,
@@ -391,6 +392,12 @@ export default function RequestDetailPage() {
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               Remove
             </button>
+          )}
+
+          {FINAL_STATUSES.includes(detail.status) && (
+            <span className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-100 px-3 text-xs font-medium text-slate-600">
+              Finalized state
+            </span>
           )}
         </div>
       </div>

@@ -1,17 +1,50 @@
 import type { Pool } from "pg";
-import { getPool } from "@/db";
+import { asc, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { getDb, getPool } from "@/db";
+import { agents } from "@/db/schema";
 import { updateAgentSchema } from "@/lib/validation/requests";
-import { ensureDefaultAgent, mapAgent } from "./requests";
+import { mapAgent } from "./requests";
 import type { AgentDTO } from "./types";
 
 export async function getDefaultAgent(externalPool?: Pool): Promise<AgentDTO> {
-  const pool = externalPool ?? getPool();
-  const client = await pool.connect();
-  try {
-    return await ensureDefaultAgent(client);
-  } finally {
-    client.release();
+  const db = externalPool ? drizzle(externalPool) : getDb();
+
+  const existing = await db
+    .select()
+    .from(agents)
+    .orderBy(asc(agents.createdAt))
+    .limit(1);
+
+  if (existing.length > 0) {
+    const row = existing[0];
+    return {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      role: row.role,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
   }
+
+  const [inserted] = await db
+    .insert(agents)
+    .values({
+      name: "Maya Lin",
+      email: "maya.lin@returndesk.io",
+      role: "Returns Desk Lead",
+    })
+    .returning();
+
+  return {
+    id: inserted.id,
+    name: inserted.name,
+    email: inserted.email,
+    role: inserted.role,
+    createdAt: inserted.createdAt.toISOString(),
+    updatedAt: inserted.updatedAt.toISOString(),
+  };
 }
 
 export async function updateDefaultAgent(
@@ -20,36 +53,27 @@ export async function updateDefaultAgent(
 ): Promise<AgentDTO> {
   const input = updateAgentSchema.parse(rawInput);
   const pool = externalPool ?? getPool();
-  const client = await pool.connect();
+  const db = drizzle(pool);
 
-  try {
-    await client.query("BEGIN");
-    const current = await ensureDefaultAgent(client);
+  const current = await getDefaultAgent(pool);
 
-    const { rows } = await client.query<{
-      id: string;
-      name: string;
-      email: string;
-      role: string;
-      created_at: Date | string;
-      updated_at: Date | string;
-    }>(
-      `UPDATE agents
-       SET name = $1,
-           email = $2,
-           role = COALESCE($3, role),
-           updated_at = now()
-       WHERE id = $4
-       RETURNING id, name, email, role, created_at, updated_at`,
-      [input.name, input.email, input.role ?? null, current.id]
-    );
+  const [updated] = await db
+    .update(agents)
+    .set({
+      name: input.name,
+      email: input.email,
+      ...(input.role !== undefined ? { role: input.role } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(agents.id, current.id))
+    .returning();
 
-    await client.query("COMMIT");
-    return mapAgent(rows[0]);
-  } catch (err) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw err;
-  } finally {
-    client.release();
-  }
+  return mapAgent({
+    id: updated.id,
+    name: updated.name,
+    email: updated.email,
+    role: updated.role,
+    created_at: updated.createdAt,
+    updated_at: updated.updatedAt,
+  });
 }
