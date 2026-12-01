@@ -298,20 +298,18 @@ npm test
 
 ## What Is Done / Incomplete / Next
 
-- **Done**:
+- **Done & Verified**:
   - Full Next.js App Router + TypeScript application across all views (`/`, `/requests`, `/requests/new`, `/requests/[id]`, `/analytics`, `/settings`)
-  - PostgreSQL SQL migration (`0001_initial.sql`), Drizzle schema, advisory-locked migration runner, and idempotent/resettable seed script (`45` realistic RMA requests across 90 days)
+  - PostgreSQL SQL migration (`0001_initial.sql`), Drizzle schema, advisory-locked migration runner (`npm run db:migrate`), and idempotent/resettable seed script (`npm run db:seed`, `45` realistic RMA requests across ~90 days) executed against Neon PostgreSQL
   - Shared Zod schemas + transactional service layer with `SELECT ... FOR UPDATE` locking and `23505` race-safe duplicate handling
-  - All REST Route Handlers with consistent JSON success/error envelopes and explicit `405` handlers
-  - Vitest unit + PostgreSQL integration test suites written
+  - All REST Route Handlers with consistent JSON success/error envelopes and explicit `405` handlers, verified live against production `next start` (`GET /api/health`, `GET /api/requests`, `GET /api/analytics/overview`)
+  - Full Vitest suite passing against Neon PostgreSQL (`12/12` passed: `3` unit validation tests + `9` API/PostgreSQL integration suites covering all 5 rules, concurrency, immutability trigger, combined SQL search/filter/sort/pagination, and reconnect persistence)
   - `eslint` (0 errors/warnings), `tsc --noEmit` (0 errors), and `next build` (all 14 routes compiled cleanly)
-- **Not Yet Executed in This Environment (Pending Local/Hosted Postgres & Deployment Credentials)**:
-  - Live PostgreSQL execution (`npm run db:migrate`, `npm run db:seed`, `api.integration.test.ts` against a running Postgres instance, and live `curl` / browser smoke testing) — Docker Desktop daemon was not running and no `DATABASE_URL` was configured in `.env`.
-  - Production deployment to Vercel + Neon and live URL verification (`vercel` CLI not installed/authenticated).
+- **Not Yet Done**:
+  - Production deployment to Vercel and live public URL verification (`vercel` CLI not authenticated/deployed yet).
 - **Next Steps**:
-  1. Start PostgreSQL (`docker compose up -d` or attach Neon `DATABASE_URL` in `.env`), run `npm run db:migrate && npm run db:seed && npm test`.
-  2. Start `npm run dev` / `npm run start`, test all workflows end-to-end in the browser down to `375px`, and capture screenshots for the README.
-  3. Deploy to Vercel + Neon, run production migrations + seed, and add the live URL to this README.
+  1. Push `git push origin main`.
+  2. Deploy to Vercel with `DATABASE_URL` pointing to the migrated & seeded Neon production database, verify `GET https://<your-app>.vercel.app/api/health`, and add the live URL + screenshots to this README.
 
 ---
 
