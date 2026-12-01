@@ -244,7 +244,6 @@ export default function RequestsListPage() {
       <button
         type="button"
         onClick={() => handleSortToggle(col)}
-        aria-description="Sortable"
         className="group inline-flex w-full items-center gap-1.5 px-3 py-2.5 text-left text-xs font-semibold tracking-wide text-slate-600 transition-colors hover:text-slate-900"
       >
         <span>{label}</span>
