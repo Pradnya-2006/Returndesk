@@ -277,8 +277,8 @@ npm run lint
 npm test
 ```
 
-- [validation.test.ts](file:///c:/Users/HP/Returndesk/src/lib/__tests__/validation.test.ts): Pure unit tests covering all 25 `(from, to)` lifecycle pairs, resolution/refund rules, and schema strictness.
-- [api.integration.test.ts](file:///c:/Users/HP/Returndesk/src/lib/__tests__/api.integration.test.ts): Full PostgreSQL integration tests covering all 5 business rules, concurrent `Promise.all` duplicate creation, Rule 3 re-check on edits, DB trigger immutability on `request_notes`, combined SQL search/filter/sort/pagination, HTTP 400/404/405/409/422 envelopes, and persistence across pool disconnect/reconnect. *(Skipped automatically when `TEST_DATABASE_URL`/`DATABASE_URL` is unset.)*
+- [validation.test.ts](file:///c:/Users/HP/Returndesk/src/lib/__tests__/validation.test.ts): Pure unit tests covering all 25 `(from, to)` lifecycle pairs, resolution/refund rules, and schema strictness (`3/3` passed).
+- [api.integration.test.ts](file:///c:/Users/HP/Returndesk/src/lib/__tests__/api.integration.test.ts): Full PostgreSQL integration tests covering all 5 business rules, concurrent `Promise.all` duplicate creation, Rule 3 re-check on edits, DB trigger immutability on `request_notes`, combined SQL search/filter/sort/pagination, HTTP 400/404/405/409/422 envelopes, and persistence across pool disconnect/reconnect (`9/9` passed against Neon PostgreSQL; skipped automatically only when neither `TEST_DATABASE_URL` nor `DATABASE_URL` is set).
 
 ---
 
